@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b2a6b">
+<title>Treinos</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Treinos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>window.HOSTED=1;if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: treinador no balneário, direto e enérgico
+   IDEA: ficha de treino plastificada do clube, com cronómetro
+   PICTURE: o próprio leitor de treino, com anel de tempo grande
+   COLOUR and TYPE: azul profundo, branco, vermelho de intensidade; Barlow Condensed
+   LAYOUT: coluna única, ecrã de telemóvel, botões grandes em baixo */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#07142f);--card:light-dark(#fff,#0f2350);--ink:light-dark(#0a1633,#eef2ff);--mut:light-dark(#5a6684,#9fb0d6);--blue:#0b2a6b;--acc:#e3262e;--lime:#1fa35a;--line:light-dark(#dfe4f0,#1d3266)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3,.big{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--blue);color:#fff;padding:22px 18px 26px}
+header h1{font-size:40px;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;color:#c9d6ff;font-size:15px}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+.plan{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);color:var(--ink);padding:16px;margin-bottom:12px;border:1px solid var(--line)}
+.num{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font:800 26px "Barlow Condensed"}
+.plan h3{font-size:24px}.plan small{color:var(--mut);display:block}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--acc);color:#fff;margin-left:6px;vertical-align:middle}
+.done{color:var(--lime);font-size:13px;font-weight:600}
+.back{background:none;color:inherit;padding:0 4px;font-size:16px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.blk h3{font-size:20px;padding:10px 14px;background:light-dark(#e8eefc,#16306a)}
+.blk h3 span{float:right;color:var(--mut);font:600 14px Barlow;padding-top:3px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.row b{font-weight:600}.row i{font-style:normal;color:var(--mut);font-size:14px;display:block}
+.row .r{white-space:nowrap;text-align:right;font-weight:600;flex:none}
+.note{color:var(--mut);font-size:14px;margin:8px 2px}
+.go{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));width:100%;background:var(--acc);color:#fff;font:800 24px "Barlow Condensed";padding:14px;box-shadow:0 6px 20px #0005}
+</style>
+<header><h1 id="ttl">Treinos Indoor</h1><p id="sub">Planos de treino em casa · força, cardio e core</p></header>
+<main class="wrap" id="view"></main>
+
+<style>
+#player{position:fixed;inset:0;background:var(--blue);color:#fff;display:none;grid-template-rows:auto auto minmax(0,1fr) auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));z-index:9}
+#player.on{display:grid}
+#player.rest{background:#0d5a3a}
+.ptop{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#c9d6ff}
+.ptop button{background:#ffffff22;color:#fff;padding:0 14px}
+.bar{height:6px;background:#ffffff22;border-radius:9px;margin:10px 0}.bar div{height:100%;background:#fff;border-radius:9px;width:0}
+.mid{min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:4px 0}.mid>:first-child{margin-top:auto}.mid>:last-child{margin-bottom:auto}
+.dwrap{flex:1 1 0;min-height:110px;max-height:270px;width:100%;display:flex;justify-content:center}
+.lab{font-size:15px;color:#c9d6ff;font-weight:600}
+#pex{font-size:clamp(30px,8.5vw,52px);font-weight:800;text-wrap:balance}#pex.long{font-size:clamp(22px,6.2vw,36px)}
+.ring{position:relative;width:min(62vw,250px);aspect-ratio:1;margin:12px 0}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .big{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(56px,18vw,92px);font-weight:800}
+#pnext{font-size:15px;color:#c9d6ff;min-height:24px}
+.demo{width:min(70vw,260px,36vh);aspect-ratio:1;background:#ffffff14;border-radius:18px}
+#player .demo{height:100%;width:auto;max-width:min(72vw,270px);aspect-ratio:1}#player .ring{width:min(28vw,112px,14vh);margin:2px 0;flex:none}#player .ring .big{font-size:clamp(30px,9vw,44px)}
+.yt{color:#fff;font-size:14px;font-weight:600;text-decoration:underline}
+.row{cursor:pointer}.row b::after{content:" ▶";color:var(--acc);font-size:12px}
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:10;padding:16px}
+#modal.on{display:grid}
+#mbox{background:var(--blue);color:#fff;border-radius:20px;padding:18px;width:min(100%,360px);text-align:center;display:grid;gap:10px;justify-items:center}
+[hidden]{display:none!important}.vbox{width:min(80vw,320px);aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.vbox iframe{width:100%;height:100%;border:0;display:block}#mbox #mplay{background:var(--acc);color:#fff}
+#mbox h3{font-size:28px}#mbox button{background:#fff;color:var(--blue);width:100%;font-weight:600}
+.ctr{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px}
+.ctr button{background:#ffffff22;color:#fff;font:800 20px "Barlow Condensed";min-height:60px}
+.ctr .main{background:#fff;color:var(--blue);font-size:clamp(18px,5.6vw,26px)}
+</style>
+<div id="player" role="dialog" aria-label="Treino em curso">
+ <div class="ptop"><button id="pclose">✕ Sair</button><span id="pstep"></span></div>
+ <div class="bar"><div id="pbar"></div></div>
+ <div class="mid">
+  <div class="lab" id="plab"></div>
+  <div id="pex"></div>
+  <div class="dwrap"><svg class="demo" id="pdemo" viewBox="-4 -10 108 108"></svg></div>
+  <a class="yt" id="pyt" href="#" target="_blank" rel="noopener">▶ Ver vídeo do exercício</a>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#ffffff22" stroke-width="7"/><circle id="parc" cx="50" cy="50" r="45" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><div class="big" id="pbig"></div></div>
+  <div id="pnext"></div>
+ </div>
+ <div class="ctr"><button id="pprev" aria-label="Anterior">◀</button><button class="main" id="pmain">Feito</button><button id="pskip" aria-label="Seguinte">▶</button></div>
+</div>
+
+<div id="modal" role="dialog" aria-label="Exemplo do exercício"><div id="mbox"><h3 id="mt"></h3><svg class="demo" id="mdemo" viewBox="-4 -10 108 108"></svg><div id="mvideo" class="vbox" hidden></div><small id="mnote" style="color:#c9d6ff"></small><button id="mplay" hidden>▶ Ver vídeo aqui</button><a class="yt" id="myt" href="#" target="_blank" rel="noopener">▶ Ver vídeo do exercício</a><button id="mclose">Fechar</button></div></div>
+<script>
+{
+// ===== Animações dos exercícios: boneco com membros de comprimento fixo (IK) =====
+// Vista lateral ('s'): o boneco olha para a direita. Vista frontal ('f'): de frente para quem vê.
+// Pose: r = anca [x,y], t = inclinação do tronco em graus (0 = em pé, 90 = deitado de barriga para baixo
+// com a cabeça à direita, -90 = deitado de costas com a cabeça à esquerda), hn/hf = mão do lado de cá/de lá,
+// fn/ff = tornozelo do lado de cá/de lá. Um alvo [dx,dy,'h'|'n'|'r'] é relativo à cabeça, pescoço ou anca.
+const AG=90,LN={th:19,sh:19,to:22,ua:14,fa:13,hd:8};
+const PS=(r,t,hn,hf,fn,ff,x)=>Object.assign({r,t,hn,hf,fn,ff},x||{});
+const rd=d=>d*Math.PI/180,lp=(a,b,f)=>a+(b-a)*f;
+function ik(b,t,l1,l2,sg){
+ const dx=t[0]-b[0],dy=t[1]-b[1],d=Math.hypot(dx,dy)||0.001;
+ const dd=Math.min(l1+l2-0.05,Math.max(Math.abs(l1-l2)+0.05,d));
+ const a=Math.atan2(dy,dx),th=Math.acos(Math.max(-1,Math.min(1,(l1*l1+dd*dd-l2*l2)/(2*l1*dd)))),ja=a+sg*th;
+ return [[b[0]+l1*Math.cos(ja),b[1]+l1*Math.sin(ja)],[b[0]+dx/d*dd,b[1]+dy/d*dd]];
+}
+function mixT(a,b,f){return [lp(a[0],b[0],f),lp(a[1],b[1],f),a[2]]}
+function fk(s,e,h,l1,l2){const d1=Math.hypot(e[0]-s[0],e[1]-s[1])||1,E=[s[0]+(e[0]-s[0])/d1*l1,s[1]+(e[1]-s[1])/d1*l1],d2=Math.hypot(h[0]-E[0],h[1]-E[1])||1;return [E,[E[0]+(h[0]-E[0])/d2*l2,E[1]+(h[1]-E[1])/d2*l2]]}
+function mix(A,B,f){
+ const o={r:[lp(A.r[0],B.r[0],f),lp(A.r[1],B.r[1],f)],t:lp(A.t,B.t,f),h:lp(A.h||0,B.h||0,f)};
+ for(const k of ['hn','hf','fn','ff'])o[k]=mixT(A[k],B[k],f);
+ for(const k of ['skn','skf','san','saf'])o[k]=lp(A[k]??1,B[k]??1,f);
+ for(const k of ['en','ef'])if(A[k]&&B[k])o[k]=mixT(A[k],B[k],f);
+ for(const k of ['tn','tf']){const x=A[k]||B[k],y=B[k]||A[k];if(x)o[k]=[lp(x[0],y[0],f),lp(x[1],y[1],f)]}
+ return o;
+}
+function poseAt(D,time){
+ const K=D.k,n=K.length,seg=K.map((p,i)=>[p.w||0,Array.isArray(D.d)?D.d[i]:D.d]),T=seg.reduce((a,s)=>a+s[0]+s[1],0);
+ let x=((time%T)+T)%T;const prog=x/T;
+ for(let i=0;i<n;i++){const [w,d]=seg[i];
+  if(x<w)return {p:mix(K[i],K[i],0),prog};x-=w;
+  if(x<d){const f=(1-Math.cos(x/d*Math.PI))/2;return {p:mix(K[i],K[(i+1)%n],f),prog}}x-=d}
+ return {p:mix(K[0],K[0],0),prog};
+}
+function build(D,P){
+ const fr=D.v==='f',t=rd(P.t),up=[Math.sin(t),-Math.cos(t)],pr=[Math.cos(t),Math.sin(t)],r=P.r;
+ const nk=[r[0]+up[0]*LN.to,r[1]+up[1]*LN.to],ht=rd(P.t+(P.h||0)),hd=[nk[0]+Math.sin(ht)*LN.hd,nk[1]-Math.cos(ht)*LN.hd];
+ const so=fr?7:0,ho=fr?4.5:0;
+ const S={n:[nk[0]+pr[0]*so,nk[1]+pr[1]*so],f:[nk[0]-pr[0]*so,nk[1]-pr[1]*so]},H={n:[r[0]+pr[0]*ho,r[1]+pr[1]*ho],f:[r[0]-pr[0]*ho,r[1]-pr[1]*ho]};
+ const anc={h:hd,n:nk,r},tg=v=>v[2]?[anc[v[2]][0]+v[0],anc[v[2]][1]+v[1]]:v;
+ const def=fr?{kn:-1,kf:1,an:-1,af:1}:{kn:-1,kf:-1,an:1,af:1},sg=k=>(D.sg&&D.sg[k])??def[k];
+ return {fr,r,nk,hd,S,H,up,pr,
+  An:P.en?fk(S.n,tg(P.en),tg(P.hn),LN.ua*P.san,LN.fa*P.san):ik(S.n,tg(P.hn),LN.ua*P.san,LN.fa*P.san,sg('an')),Af:P.ef?fk(S.f,tg(P.ef),tg(P.hf),LN.ua*P.saf,LN.fa*P.saf):ik(S.f,tg(P.hf),LN.ua*P.saf,LN.fa*P.saf,sg('af')),
+  Ln:ik(H.n,tg(P.fn),LN.th*P.skn,LN.sh*P.skn,sg('kn')),Lf:ik(H.f,tg(P.ff),LN.th*P.skf,LN.sh*P.skf,sg('kf'))};
+}
+function toe(K,A,fr,side,ov){
+ let dx,dy;
+ if(ov){dx=ov[0];dy=ov[1]}else if(fr){dx=side;dy=0.4}else{dx=A[1]-K[1];dy=-(A[0]-K[0])}
+ const m=Math.hypot(dx,dy)||1,L=fr?3.4:5.6;let T=[A[0]+dx/m*L,A[1]+dy/m*L];
+ if(T[1]>AG-0.6){const h=Math.max(0,AG-0.6-A[1]),s=Math.abs(dx/m)>0.2?Math.sign(dx):(Math.sign(A[0]-K[0])||1);T=[A[0]+s*Math.sqrt(Math.max(0,L*L-h*h)),Math.max(A[1],AG-0.6)]}
+ return T;
+}
+const CL={n:'#ffffff',f:'#93b3f3',sn:'#e3262e',sf:'#a51c23',eye:'#0b2a6b',prop:'rgba(255,255,255,.55)',mat:'rgba(255,255,255,.16)'};
+const f1=n=>Math.round(n*10)/10;
+const ln=(a,b,w,c,x='')=>`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${x}/>`;
+const ci=(p,r,fill,x='')=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${fill}"${x}/>`;
+function drawFig(D,time){
+ const {p,prog}=poseAt(D,time),B=build(D,p);let o='',front='';
+ // adereços de fundo
+ if(!D.nofloor)o+=ln([-4,AG+1],[104,AG+1],1.2,'rgba(255,255,255,.35)');
+ if(D.mat)o+=`<rect x="4" y="${AG-0.2}" width="92" height="2.6" rx="1.3" fill="${CL.mat}"/>`;
+ if(D.mark!=null)o+=ln([D.mark,AG-3],[D.mark,AG+3],1.6,'#ffd34d');
+ if(D.bench){const [a,b,y]=D.bench;o+=`<rect x="${a}" y="${y}" width="${b-a}" height="4" rx="1.5" fill="${CL.prop}"/>`+ln([a+3,y+4],[a+3,AG],2,CL.prop)+ln([b-3,y+4],[b-3,AG],2,CL.prop)}
+ if(D.bar!=null)o+=ln([22,D.bar-8],[22,D.bar],1.5,CL.prop)+ln([78,D.bar-8],[78,D.bar],1.5,CL.prop)+ln([18,D.bar],[82,D.bar],2.6,'#d9e3ff');
+ if(!D.nofloor){const xs=[B.Ln[1][0],B.Lf[1][0],B.r[0]],a=Math.min(...xs),b=Math.max(...xs);o+=`<ellipse cx="${f1((a+b)/2)}" cy="${AG+0.6}" rx="${f1((b-a)/2+7)}" ry="1.6" fill="rgba(0,0,0,.22)"/>`}
+ if(D.rope){const L=B.Af[1],R=B.An[1],cy=41+83*Math.cos(2*Math.PI*(prog-0.5)),cx=(L[0]+R[0])/2;
+  const path=`<path d="M${f1(L[0])} ${f1(L[1])} Q${f1(cx)} ${f1(cy)} ${f1(R[0])} ${f1(R[1])}" fill="none" stroke="#ffd34d" stroke-width="1.6"/>`;
+  if(prog>=0.5)o+=path;else front+=path}
+ const leg=(Lg,Hp,c,sc,side,ov)=>{const [K,A]=Lg,T=toe(K,A,B.fr,side,ov),sh=[lp(Hp[0],K[0],.42),lp(Hp[1],K[1],.42)];
+  return ln(Hp,K,6.2,c)+ln(K,A,5.2,c)+ln(A,T,3.8,c)+ln(Hp,sh,7,sc)};
+ const arm=(Ar,Sh,c)=>{const [E,W]=Ar;return ln(Sh,E,4.6,c)+ln(E,W,4,c)+ci(W,2.2,c)};
+ const fc=B.fr?'#e6edff':CL.f;
+ if(D.bb){const c=[B.nk[0]-B.pr[0]*2,B.nk[1]-B.pr[1]*2+1];o+=ci(c,9,'rgba(217,227,255,.22)',` stroke="#d9e3ff" stroke-width="1.8"`)+ci(c,2,'#d9e3ff')}
+ o+=leg(B.Lf,B.H.f,fc,CL.sf,-1,p.tf)+arm(B.Af,B.S.f,fc);
+ if(B.fr)o+=`<polygon points="${[B.S.f,B.S.n,B.H.n,B.H.f].map(q=>f1(q[0])+','+f1(q[1])).join(' ')}" fill="${CL.n}" stroke="${CL.n}" stroke-width="4" stroke-linejoin="round"/>`+ln(B.H.f,B.H.n,7,CL.sn);
+ else o+=ln(B.r,B.nk,8.6,CL.n)+ci(B.r,4.3,CL.sn);
+ o+=ln(B.nk,[lp(B.nk[0],B.hd[0],.5),lp(B.nk[1],B.hd[1],.5)],4,CL.n)+ci(B.hd,5.6,CL.n);
+ if(!B.fr)o+=ci([B.hd[0]+B.pr[0]*2.7-B.up[0]*0.6,B.hd[1]+B.pr[1]*2.7-B.up[1]*0.6],0.95,CL.eye);
+ o+=leg(B.Ln,B.H.n,CL.n,CL.sn,1,p.tn)+arm(B.An,B.S.n,CL.n);
+ if(D.wheel){const W=B.An[1],c=[W[0],AG-4.3],a=-W[0]/4.3;let s='';for(let i=0;i<3;i++){const q=a+i*Math.PI/3;s+=ln([c[0]-Math.cos(q)*3.6,c[1]-Math.sin(q)*3.6],[c[0]+Math.cos(q)*3.6,c[1]+Math.sin(q)*3.6],0.9,'#0b2a6b')}
+  o+=ci(c,4.3,'#ffd34d')+s+ci(c,1.2,'#0b2a6b')+ci(W,2.2,CL.n)}
+ return o+front;
+}
+// ---------- poses de base ----------
+const ST=PS([50,50.5],2,[53,56],[50,57],[52,88],[48,88]);
+const PLH=PS([50.8,71.8],66.5,[71,89],[69.5,89],[16,87.5],[17.5,87.5]);      // prancha alta
+const PLL=PS([53.8,83.2],84.3,[71,89],[69.5,89],[16,87.5],[17.5,87.5]);      // fundo da flexão
+const QD=PS([44,69.5],72.8,[65.5,89],[64.5,89],[25,88],[26,88]);             // 4 apoios
+const PRn=PS([46,85.5],90,[95,86.5],[94,86.5],[7.5,87.6],[8.5,87.6]);          // deitado de barriga para baixo
+const SUP=(o)=>PS([52,84.5],-90,[0,2,'h'],[0,2,'h'],[76,88],[74,88],o);       // deitado de costas, joelhos fletidos
+const HIP=[[3,-2,'r'],[1,-2,'r']];
+const ANIM={
+ skipA:{v:'s',d:0.16,k:[PS([50,50],4,[42,47],[60,38],[69,69],[50,88]),PS([50,51],3,[51,45],[51,45],[51,88],[49,88]),PS([50,50],4,[60,38],[42,47],[50,88],[69,69]),PS([50,51],3,[51,45],[51,45],[49,88],[51,88])]},
+ skipB:{v:'s',d:0.13,k:[PS([50,50.5],3,[45,50],[58,44],[62,80],[50,88]),PS([50,51.5],3,[51,47],[51,47],[51,88],[49,88]),PS([50,50.5],3,[58,44],[45,50],[50,88],[62,80]),PS([50,51.5],3,[51,47],[51,47],[49,88],[51,88])]},
+ buttKick:{v:'s',d:0.15,k:[PS([50,50.5],3,[42,47],[60,38],[40.5,53],[50,88]),PS([50,51.5],3,[51,45],[51,45],[51,88],[49,88]),PS([50,50.5],3,[60,38],[42,47],[50,88],[40.5,53]),PS([50,51.5],3,[51,45],[51,45],[49,88],[51,88])]},
+ squat:{v:'s',d:[0.9,0.8],k:[PS([50,50.5],2,[8,9,'n'],[7,10,'n'],[52,88],[48,88]),PS([42.5,70.5],40,[8,9,'n'],[7,10,'n'],[52,88],[48.5,88],{w:0.15})]},
+ airSquat:{v:'s',d:0.7,k:[ST,PS([42.5,70.5],40,[82,54],[80,55],[52,88],[48.5,88])]},
+ lunge:{v:'s',d:0.9,k:[PS([51,52.5],2,...HIP,[64,88],[36,88]),PS([50,67],3,...HIP,[64,88],[36,88],{w:0.15})]},
+ curtsy:{v:'f',d:0.7,k:[PS([50,50.5],0,[7,-1,'r'],[-7,-1,'r'],[54,88],[46,88]),PS([47,63],-4,[7,-1,'r'],[-7,-1,'r'],[36,88],[45,88],{skf:0.8,w:0.15}),
+  PS([50,50.5],0,[7,-1,'r'],[-7,-1,'r'],[54,88],[46,88]),PS([53,63],4,[7,-1,'r'],[-7,-1,'r'],[55,88],[64,88],{skn:0.8,w:0.15})]},
+ bulgarBar:{v:'s',d:1,bench:[6,30,70],bb:1,sg:{an:-1,af:-1},k:[PS([53,52],4,[-3,-3,'n'],[-4,-3,'n'],[66,88],[23,67.5],{tf:[-1,0.1]}),PS([51,67],6,[-3,-3,'n'],[-4,-3,'n'],[66,88],[23,67.5],{tf:[-1,0.1]})]},
+ bulgar:{v:'s',d:1,bench:[6,30,70],k:[PS([53,52],4,...HIP,[66,88],[23,67.5],{tf:[-1,0.1]}),PS([51,67],6,...HIP,[66,88],[23,67.5],{tf:[-1,0.1]})]},
+ jumpLunge:{v:'s',d:[0.35,0.3,0.35,0.3],k:[PS([50,66],3,[42,52],[60,40],[64,88],[36,88]),PS([50,47],2,[50,42],[54,42],[57,80],[43,82]),
+  PS([50,66],3,[60,40],[42,52],[36,88],[64,88]),PS([50,47],2,[54,42],[50,42],[43,82],[57,80])]},
+ sideSquat:{v:'f',d:0.4,k:[PS([36,67],0,[4,9,'n'],[-4,9,'n'],[44,88],[28,88],{skn:.82,skf:.82,w:0.1}),PS([50,45],0,[4,9,'n'],[-4,9,'n'],[54,82],[46,82]),
+  PS([64,67],0,[4,9,'n'],[-4,9,'n'],[72,88],[56,88],{skn:.82,skf:.82,w:0.1}),PS([50,45],0,[4,9,'n'],[-4,9,'n'],[54,82],[46,82])]},
+ latHops:{v:'f',d:0.22,mark:50,k:[PS([38,53],0,[6,12,'n'],[-6,12,'n'],[41,88],[35,88]),PS([50,45],0,[6,12,'n'],[-6,12,'n'],[53,82],[47,82]),
+  PS([62,53],0,[6,12,'n'],[-6,12,'n'],[65,88],[59,88]),PS([50,45],0,[6,12,'n'],[-6,12,'n'],[53,82],[47,82])]},
+ hops:{v:'f',d:0.22,k:[PS([50,52.5],0,[10,18,'n'],[-10,18,'n'],[53,88],[47,88]),PS([50,45],0,[10,16,'n'],[-10,16,'n'],[53,82],[47,82])]},
+ jack:{v:'f',d:0.35,k:[PS([50,50.5],0,[55,56],[45,56],[51.5,88],[48.5,88]),PS([50,49],0,[63,4],[37,4],[64,88],[36,88])]},
+ burpee:{v:'s',d:[0.45,0.35,0.35,0.35,0.4],k:[ST,PS([44,70],70,[64,89],[63,89],[52,88],[49,88]),PS([43.7,72],66.5,[64,89],[63,89],[9,87.5],[10.5,87.5]),
+  PS([44,70],70,[64,89],[63,89],[52,88],[49,88]),PS([50,43],0,[52,-1],[50,-1],[51,82],[49,82])]},
+ getUp:{v:'s',d:0.5,k:[PS([50,50.5],2,...HIP,[52,88],[48,88]),PS([44,69.5],4,...HIP,[26,88],[60,88]),PS([44,69.5],4,...HIP,[26,88],[27,88],{w:0.15}),PS([44,69.5],4,...HIP,[60,88],[27,88])]},
+ walkout:{v:'s',d:0.55,k:[PS([22,50.5],2,[25,56],[22,57],[24,88],[20,88]),PS([16,51],150,[34,89],[33,89],[24,88],[20,88]),PS([28,55],125,[56,89],[55,89],[24,88],[20,88]),
+  PS([54.8,72],66.5,[75,89],[74,89],[20,87.5],[21.5,87.5],{w:0.3}),PS([28,55],125,[56,89],[55,89],[24,88],[20,88]),PS([16,51],150,[34,89],[33,89],[24,88],[20,88])]},
+ plankUD:{v:'s',d:0.8,mat:1,k:[Object.assign({},PLH,{w:0.2}),PS([53.2,79.4],78.5,[88,89],[86.5,89],[16,87.5],[17.5,87.5],{w:0.2})]},
+ pushup:{v:'s',d:[0.8,0.6],mat:1,k:[PLH,PLL]},
+ closePush:{v:'s',d:[0.8,0.6],mat:1,k:[PS([50.8,71.8],66.5,[66,89],[64.5,89],[16,87.5],[17.5,87.5]),PS([53.8,83.2],84.3,[66,89],[64.5,89],[16,87.5],[17.5,87.5])]},
+ spider:{v:'s',d:0.6,mat:1,k:[PLH,PS([53.8,83.2],84.3,[71,89],[69.5,89],[55,88],[17.5,87.5],{skn:0.7}),PLH,PS([53.8,83.2],84.3,[71,89],[69.5,89],[16,87.5],[55,88],{skf:0.7})]},
+ climber:{v:'s',d:0.28,mat:1,k:[PS([51,71],67,[71,89],[69.5,89],[53,86],[16,87.5]),PS([51,71],67,[71,89],[69.5,89],[16,87.5],[53,86])]},
+ climberTap:{v:'s',d:0.4,mat:1,k:[PLH,PS([50,71],67,[71,89],[69.5,89],[63,88],[16,87.5]),PLH,PS([50,71],67,[71,89],[69.5,89],[16,87.5],[63,88])]},
+ jumpIn:{v:'s',d:0.32,mat:1,k:[PLH,PS([50,62],95.7,[71,89],[69.5,89],[53,88],[51,88])]},
+ altPlank:{v:'s',d:0.6,mat:1,k:[PLH,PS([50.8,71.8],66.5,[97,60],[69.5,89],[16,87.5],[15,70],{w:0.4}),PLH,PS([50.8,71.8],66.5,[71,89],[96,60],[14,70],[17.5,87.5],{w:0.4})]},
+ plankRot:{v:'s',d:0.6,mat:1,k:[PLH,PS([50.8,71.8],66.5,[74,37],[69.5,89],[16,87.5],[19,87.5],{w:0.35}),PLH,PS([50.8,71.8],66.5,[71,89],[73,37],[19,87.5],[16,87.5],{w:0.35})]},
+ donkey:{v:'s',d:0.55,mat:1,k:[QD,PS([44,69],72.8,[65.5,89],[64.5,89],[25,50],[26,88],{w:0.15})]},
+ hipExt:{v:'s',d:0.6,mat:1,k:[QD,PS([44,69],72.8,[65.5,89],[64.5,89],[7,64],[26,88],{w:0.15})]},
+ balance:{v:'s',d:0.6,k:[PS([50,50.5],2,[53,56],[50,57],[52,88],[49,88]),PS([48,52],72,[94,42],[93,44],[12,47],[50,88],{w:0.3})]},
+ backExt:{v:'s',d:0.8,mat:1,k:[PRn,PS([46,85.5],78,[93,75],[92,75],[7.5,87.6],[8.5,87.6],{w:0.3})]},
+ superHold:{v:'s',d:0.8,mat:1,k:[PRn,PS([46,85.5],78,[93,74],[92,74],[9,78.5],[10,78.5],{w:2})]},
+ crunch:{v:'s',d:[0.7,0.6],mat:1,k:[SUP(),SUP({t:-56,w:0.15})]},
+ crunchLegs:{v:'s',d:0.7,mat:1,k:[SUP({fn:[54,48],ff:[53,48.5]}),SUP({t:-58,fn:[54,48],ff:[53,48.5],w:0.15})]},
+ tuck:{v:'s',d:0.6,mat:1,k:[PS([48,86],-35,[28,89],[27,89],[84,80],[83,80]),PS([48,86],-20,[30,89],[29,89],[60,80],[59,80])]},
+ revCrunch:{v:'s',d:0.6,mat:1,k:[PS([52,84.5],-90,[54,88],[53,88],[71,65.5],[70,66]),PS([51,77.5],-108.4,[54,88],[53,88],[58,52],[57,52.5],{w:0.15})]},
+ kneeElbow:{v:'s',d:0.45,mat:1,k:[SUP({t:-62,fn:[64,72],ff:[89,80]}),SUP({t:-62,fn:[89,80],ff:[64,72]})]},
+ toeTaps:{v:'s',d:0.42,mat:1,k:[PS([52,84.5],-90,[54,88],[53,88],[71,65.5],[70,66]),PS([52,84.5],-90,[54,88],[53,88],[78.7,88],[70,66]),
+  PS([52,84.5],-90,[54,88],[53,88],[71,65.5],[70,66]),PS([52,84.5],-90,[54,88],[53,88],[71,65.5],[78,88])]},
+ legRaise:{v:'s',d:0.45,mat:1,k:[PS([52,84.5],-90,[54,88],[53,88],[89,82.5],[88,82.5]),PS([52,84.5],-90,[54,88],[53,88],[78.5,58],[77.8,58.5]),PS([52,84.5],-90,[54,88],[53,88],[55,47],[54,47.5],{w:0.15}),PS([52,84.5],-90,[54,88],[53,88],[78.5,58],[77.8,58.5])]},
+ slBridge:{v:'s',d:0.7,mat:1,k:[PS([52,84.5],-90,[52,89],[51,89],[88,76],[74,88]),PS([50.5,75.5],-113.7,[52,89],[51,89],[85,63],[74,88],{w:0.3})]},
+ bridgeReach:{v:'s',d:0.7,mat:1,k:[PS([52,64],-87.4,[28,89],[29,89],[72,88],[70,88]),PS([52,60],-97.8,[8,50],[28,89],[72,88],[70,88],{w:0.3})]},
+ spCrunch:{v:'f',d:0.5,mat:1,sg:{an:1},k:[PS([47.1,71.9],80,[83,89],[1,-7,'h'],[12,89],[11,82]),PS([47.1,71.9],76,[83,89],[1,-7,'h'],[12,89],[44,66],{w:0.15})]},
+ spDip:{v:'f',d:0.7,mat:1,sg:{an:1},k:[PS([47.1,71.9],80,[83,89],[2,-3,'r'],[12,89],[11,82]),PS([47.3,79.1],62,[83,89],[2,-3,'r'],[12,89],[12,84])]},
+ adduct:{v:'f',d:0.6,mat:1,sg:{an:1},k:[PS([48.9,77.9],70,[84,89],[58,89],[13,88],[40,88]),PS([48.9,77.9],70,[84,89],[58,89],[16,72],[40,88],{w:0.15})]},
+ dips:{v:'s',d:[0.8,0.7],bench:[2,28,68],k:[PS([34,64],-1,[27,68],[26,68],[67,88],[65,88]),PS([36,77],-1,[27,68],[26,68],[67,88],[65,88],{w:0.1})]},
+ rope:{v:'f',d:0.22,rope:1,k:[PS([50,51.5],0,[12,25,'n'],[-12,25,'n'],[52.5,88],[47.5,88]),PS([50,46],0,[12,25,'n'],[-12,25,'n'],[52.5,83],[47.5,83])]},
+ pullup:{v:'f',d:[0.9,1],nofloor:1,bar:0,sg:{an:1,af:-1},k:[PS([50,47],0,[64,0],[36,0],[53,84],[47,84]),PS([50,27],0,[64,0],[36,0],[53,64],[47,64],{w:0.2})]},
+ pike:{v:'s',d:[0.8,0.7],mat:1,k:[PS([44,52],131,[68,89],[67,89],[26,88],[28,88]),PS([44,54],140,[68,89],[67,89],[26,88],[28,88])]},
+ supPull:{v:'s',d:0.38,mat:1,k:[PS([46,85.5],77,[93,74],[92,74],[9,79],[10,79],{en:[81,77.5],ef:[80,77.5]}),PS([46,85.5],77,[74,70],[73,70.5],[9,79],[10,79],{en:[66,76],ef:[65,76],san:0.75,saf:0.75}),
+  PS([46,85.5],76,[64,70],[63,70.5],[9,79],[10,79],{en:[55,81],ef:[54,81],w:0.45}),PS([46,85.5],77,[74,70],[73,70.5],[9,79],[10,79],{en:[66,76],ef:[65,76],san:0.75,saf:0.75})]},
+ pistolBox:{v:'s',d:[1,0.8],bench:[12,37,70],k:[PS([48,50.5],4,[74,40],[73,41],[50,88],[80,74]),PS([37,66],45,[77,50],[76,51],[50,88],[73,64],{w:0.2})]},
+ declinePush:{v:'s',d:[0.8,0.6],bench:[2,26,70],k:[PS([53.9,64.7],85.7,[76,89],[74.5,89],[16,67.5],[17.5,67.5],{tn:[-0.5,1],tf:[-0.5,1]}),PS([53.2,75.4],102,[76,89],[74.5,89],[16,67.5],[17.5,67.5],{tn:[-0.5,1],tf:[-0.5,1]})]},
+ slRdl:{v:'s',d:[0.9,0.8],k:[PS([50,50.5],2,[53,56],[50,57],[52,88],[49,88]),PS([47,53],80,[68,75],[67,76],[11,50],[50,88],{w:0.2})]},
+ rollout:{v:'s',d:1,mat:1,wheel:1,k:[PS([31,70],64.6,[52,86],[51,86],[12,88],[13,88],{w:0.2}),PS([47,79],80,[93,86],[92,86],[12,88],[13,88],{w:0.2})]}
+};
+const ANAME={'Skipping alto':'skipA','Agachamento':'squat','Prancha dinâmica (extensão dos braços)':'plankUD','Flexão de braços':'pushup','Mountain climber':'climber',
+ 'Fundo no banco ou dips':'dips','Spiderman push-up':'spider','Lunge estático':'lunge','Burpees':'burpee','Skipping baixo':'skipB','4 apoios kick back':'donkey',
+ 'Flexão do tronco':'crunch','Flexão do tronco c/ pernas altas':'crunchLegs','Joelho ao peito':'tuck','Donkey kicks':'donkey','Plank jump-ins':'jumpIn','Climbers':'climber',
+ '4 apoios extensão da bacia':'hipExt','Jumping jacks':'jack','Air squat':'airSquat','Lombar no solo':'backExt','Side plank crunches':'spCrunch','Elevação das pernas':'legRaise',
+ 'Lunge búlgaro c/ barra (PL)':'bulgarBar','Get-ups':'getUp','Plank walk-outs':'walkout','Adução da perna no solo + prancha':'adduct','Balance back kicks':'balance',
+ 'Side to side squat jumps':'sideSquat','Reverse crunches':'revCrunch','Knee-to-elbow crunches':'kneeElbow','Lunge cruzado':'curtsy','Alt arm/leg plank':'altPlank',
+ 'Hops - Ape':'hops','Close grip push-ups':'closePush','Plank rotations':'plankRot','Single leg bridges':'slBridge','Jumping lunges':'jumpLunge','Full bridge + reach':'bridgeReach',
+ 'Knee-in twists':'kneeElbow','High reverse crunches':'revCrunch','Prancha lateral dinâmica':'spDip','Skipping a trás':'buttKick','Multisaltos laterais':'latHops',
+ 'Toe taps':'toeTaps','Climber taps':'climberTap','Lombar isométrico no solo':'superHold','Saltar à corda':'rope','Walk-outs (inchworm)':'walkout','Flexões':'pushup',
+ 'Agachamento búlgaro':'bulgar','Elevações na barra':'pullup','Superman com puxada':'supPull','Agachamento a uma perna para o banco':'pistolBox','Ponte a uma perna':'slBridge','Lunge com salto':'jumpLunge','Peso morto a uma perna':'slRdl','Flexões com pés elevados':'declinePush','Flexões com pega estreita':'closePush','Prancha com rotação':'plankRot','Fundos no banco':'dips','Pike push-ups':'pike','Rollout com rodinha':'rollout'};
+const animFor=ex=>ANIM[ANAME[ex]]||null;
+
+const ytUrl=(v,ex,q)=>v?'https://www.youtube.com/watch?v='+encodeURIComponent(v):'https://www.youtube.com/results?search_query='+encodeURIComponent(q||ex+' exercício');
+const players=new Map(),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;let loopOn=false;
+function drawOne(svg,o,now){const D=o.D,tt=reduce?(D.k[0].w||0)+(Array.isArray(D.d)?D.d[0]:D.d):(now-o.t0)/1000;svg.innerHTML=drawFig(D,tt);o.last=now}
+function animate(svg,ex){const D=animFor(ex);if(!D){svg.innerHTML='';players.delete(svg);return}const o={D,t0:performance.now()};players.set(svg,o);drawOne(svg,o,o.t0);if(!loopOn){loopOn=true;requestAnimationFrame(loop)}}
+function loop(now){for(const[svg,o]of players){if(!svg.isConnected||!svg.getClientRects().length||(reduce&&o.last)||now-(o.last||0)<28)continue;drawOne(svg,o,now)}requestAnimationFrame(loop)}
+const linkTxt=v=>v?'▶ Ver vídeo do exercício':'▶ Procurar vídeos no YouTube';
+let curV='';
+function playVid(){if(!curV)return;$('mvideo').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(curV)}?autoplay=1&playsinline=1&rel=0" title="Vídeo do exercício" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;$('mvideo').hidden=false;$('mdemo').style.display='none';$('mplay').hidden=true}
+function openDemo(ex,v,q){curV=v||'';$('mvideo').innerHTML='';$('mvideo').hidden=true;$('mdemo').style.display='';$('mplay').hidden=!(window.HOSTED&&v);$('mt').textContent=ex;$('myt').href=ytUrl(v,ex,q);$('myt').textContent=linkTxt(v);$('mnote').textContent=v?'Animação ilustrativa · vídeo de exemplo':'Animação ilustrativa da técnica';animate($('mdemo'),ex);$('modal').classList.add('on')}
+document.addEventListener('click',e=>{const r=e.target.closest('.row[data-ex]');if(r)openDemo(r.dataset.ex,r.dataset.v,r.dataset.q);if(e.target.id==='mplay')playVid();if(e.target.id==='mclose'||e.target.id==='modal'){$('modal').classList.remove('on');$('mvideo').innerHTML=''}});
+// Planos de treino (v = vídeo de exemplo no YouTube)
+const E=(gm,ex,r,v,c='',q='')=>({gm,ex,r,v,c,q});
+const PLANS=[
+{n:1,name:'Plano de Treino 1',tag:'Circuito',rest:20,min:29,legend:'Versão de 30 min: 2 voltas por circuito, com 20" de descanso no fim de cada volta. Os abdominais fazem-se seguidos, também em 2 voltas.',blocks:[
+ {id:'1',sets:2,it:[E('Cardio','Skipping alto','50 Dir + 50 Esq','DfjpR6dzLVg'),E('Perna/Glúteo','Agachamento','20','iOJWztzaSlk'),E('Comp. olímpico','Prancha dinâmica (extensão dos braços)','10','wtws6TSM0Ak')]},
+ {id:'2',sets:2,it:[E('Peitoral','Flexão de braços','10','v9LABVJzv8A'),E('Cardio','Mountain climber','20 Dir + 20 Esq','w2iTOneGPdU'),E('Braços','Fundo no banco ou dips','25','YZgdXxG3XvU')]},
+ {id:'3',sets:2,it:[E('Comp. olímpico','Spiderman push-up','10','sflrxv53L-o'),E('Perna/Glúteo','Lunge estático','15','UpyDdQjBTa0'),E('Cardio','Skipping alto','30 Dir + 30 Esq','DfjpR6dzLVg')]},
+ {id:'4',sets:2,it:[E('Comp. olímpico','Burpees','12','E-Oc0zjeqWo'),E('Cardio','Skipping baixo','30 Dir + 30 Esq','DfjpR6dzLVg'),E('Perna/Glúteo','4 apoios kick back','12 Dir + 12 Esq','QGiiuBOQn3Y')]},
+ {id:'5',name:'Abdominais',sets:2,it:[E('Abs/Lombar','Flexão do tronco','15','5bOjqyL0PGE'),E('Abs/Lombar','Flexão do tronco c/ pernas altas','15','-JIwvMSk4vo'),E('Abs/Lombar','Joelho ao peito','15','n6NYu9d7uwk')]}]},
+{n:2,name:'Plano de Treino 2',tag:'Tabata',work:40,pause:20,min:27,legend:'Versão de 30 min: 2 voltas por circuito, 40" de trabalho e 20" de descanso entre exercícios. Termina com alongamentos gerais.',blocks:[
+ {id:'1',sets:2,it:[E('Comp. olímpico','Donkey kicks','','QGiiuBOQn3Y'),E('Comp. olímpico','Plank jump-ins','','b-83f_fZ-H0'),E('Comp. olímpico','Climbers','','w2iTOneGPdU')]},
+ {id:'2',sets:2,it:[E('Perna/Glúteo','Agachamento','','iOJWztzaSlk'),E('Perna/Glúteo','4 apoios extensão da bacia','','N1Ikv4MrwI0'),E('Perna/Glúteo','Lunge estático','','UpyDdQjBTa0')]},
+ {id:'3',sets:2,it:[E('Cardio','Jumping jacks','','gG2Z1siSvkk'),E('Cardio','Skipping alto','','DfjpR6dzLVg'),E('Cardio','Air squat','','bv7as8mDXLQ')]},
+ {id:'4',sets:2,it:[E('Abs/Lombar','Lombar no solo','','k7hzRqnIWrE'),E('Abs/Lombar','Side plank crunches','','RrXJTIxyiC8'),E('Abs/Lombar','Elevação das pernas','','_OQaO65Vdzs')]}],stretch:1},
+{n:3,name:'Plano de Treino 3',tag:'Tabata',work:40,pause:20,min:27,legend:'Versão de 30 min: 2 voltas por circuito, 40" de trabalho e 20" de descanso entre exercícios. Termina com alongamentos gerais.',blocks:[
+ {id:'1',sets:2,it:[E('Perna/Glúteo','Lunge búlgaro c/ barra (PL)','','KXoVm0WXcfE'),E('Comp. olímpico','Burpees','','E-Oc0zjeqWo'),E('Cardio','Get-ups','','n47X4HOhfUk')]},
+ {id:'2',sets:2,it:[E('Dorsal','Plank walk-outs','','Ao-nV3IdINQ'),E('Perna/Glúteo','Adução da perna no solo + prancha','','ioXJRP6HdbU'),E('Cardio','Skipping alto','','DfjpR6dzLVg')]},
+ {id:'3',sets:2,it:[E('Comp. olímpico','Balance back kicks','','GlRf9STzF7k'),E('Cardio','Side to side squat jumps','','oHq-TC9TPpI'),E('Comp. olímpico','Plank jump-ins','','b-83f_fZ-H0')]},
+ {id:'4',sets:2,it:[E('Abs/Lombar','Reverse crunches','','QYNZwyDKmhk'),E('Abs/Lombar','Side plank crunches','','O8NJySgPwWE'),E('Abs/Lombar','Knee-to-elbow crunches','','wDbRpbJyMu8')]}],stretch:1},
+{n:4,name:'Plano de Treino 4',tag:'Circuito',rest:20,min:30,legend:'Versão de 30 min: 2 voltas por circuito, com 20" de descanso no fim de cada volta. Os abdominais fazem-se seguidos, também em 2 voltas.',blocks:[
+ {id:'1',sets:2,it:[E('Cardio','Air squat','15','bv7as8mDXLQ'),E('Perna/Glúteo','Lunge cruzado','10 Dir + 10 Esq','XL1JsJCBl7I'),E('Comp. olímpico','Climbers','15 Dir + 15 Esq','w2iTOneGPdU')]},
+ {id:'2',sets:2,it:[E('Dorsal','Alt arm/leg plank','10 Dir + 10 Esq','DFk3yGZv62U'),E('Cardio','Hops - Ape','25','XG6eVjFp0hw'),E('Braços','Close grip push-ups','10','SwoNNo4W1OU')]},
+ {id:'3',sets:2,it:[E('Comp. olímpico','Plank rotations','10 Dir + 10 Esq','VBd6DBVNUYg'),E('Perna/Glúteo','Single leg bridges','15 Dir + 15 Esq','SNfgW5r0nOo'),E('Cardio','Jumping lunges','20','kaFs0XcgUfo')]},
+ {id:'4',sets:2,it:[E('Ombros','Full bridge + reach','12 Dir + 12 Esq','Js_-S-Qcqdc'),E('Cardio','Side to side squat jumps','20 Dir + 20 Esq','oHq-TC9TPpI'),E('Perna/Glúteo','Agachamento','15','iOJWztzaSlk')]},
+ {id:'5',name:'Abdominais',sets:2,it:[E('Abs/Lombar','Knee-in twists','20','wDbRpbJyMu8'),E('Abs/Lombar','High reverse crunches','12','QYNZwyDKmhk'),E('Abs/Lombar','Prancha lateral dinâmica','12 Dir + 12 Esq','xMtCZE6rEiA')]}]},
+{n:5,name:'Plano de Treino 5',tag:'HIIT',rest:30,min:27,legend:'Versão de 30 min. Blocos 1 e 2: alternar 1\' no máximo com 20" lento, sem paragem (10 e 6 vezes). Depois os abdominais seguidos, em 2 voltas, com 30" de descanso no fim de cada volta.',blocks:[
+ {id:'1',sets:10,hiit:1,it:[E('Cardio','Skipping baixo',60,'DfjpR6dzLVg','Máx'),E('Cardio','Skipping a trás',20,'lVZi-AwxLPo','Lento')]},
+ {id:'2',sets:6,hiit:1,it:[E('Cardio','Multisaltos laterais',60,'F__zL5TXmSo','Máx'),E('Cardio','Skipping alto',20,'DfjpR6dzLVg','Lento')]},
+ {id:'5',name:'Abdominais',sets:2,it:[E('Abs/Lombar','Toe taps','15','BY2pl7rltUY'),E('Abs/Lombar','Reverse crunches','15','QYNZwyDKmhk'),E('Abs/Lombar','Climber taps','15','9pBEn_zQhoc'),E('Abs/Lombar','Lombar isométrico no solo',20,'OIQ51-BTIoA')]}]},
+{n:6,name:'Calistenia A',tag:'Corpo inteiro',min:28,rest:75,legend:'Força e definição em menos de 30 min, sem barra. Repetições controladas: desce em 2–3 s e sobe com força. Nos blocos de força descansa só no fim de cada volta. Quando fizeres o máximo de repetições em todas as voltas, passa à variante mais difícil.',blocks:[
+ {id:'A',name:'Aquecimento',sets:1,rest:0,it:[E('Cardio','Saltar à corda',120,'','Ritmo leve','saltar à corda técnica'),E('Mobilidade','Walk-outs (inchworm)','6','Ao-nV3IdINQ')]},
+ {id:'1',name:'Força 1',sets:3,rest:75,it:[E('Peitoral','Flexões','8–12','v9LABVJzv8A'),E('Perna/Glúteo','Agachamento búlgaro','8–10 p/ perna','','Pé de trás num banco ou cadeira','agachamento búlgaro técnica'),E('Dorsal','Superman com puxada','10–12','','Pausa de 1 s em cima','superman pull exercício costas')]},
+ {id:'2',name:'Força 2',sets:3,rest:60,it:[E('Braços','Fundos no banco','10–15','YZgdXxG3XvU'),E('Ombros','Pike push-ups','8–10','','','pike push up técnica'),E('Abdominal','Rollout com rodinha','8–10','','De joelhos','ab wheel rollout técnica')]},
+ {id:'3',name:'Finalizador',sets:4,hiit:1,it:[E('Cardio','Saltar à corda',30,'','Rápido','saltar à corda técnica'),E('Cardio','Saltar à corda',30,'','Leve','saltar à corda técnica')]}]},
+{n:7,name:'Calistenia B',tag:'Pernas e core',min:28,rest:60,legend:'Pernas e core em menos de 30 min. Nos exercícios a uma perna faz as repetições todas de um lado e depois do outro. Descansa só no fim de cada volta. Quando ficar fácil, desce mais devagar (3–4 s) ou usa um banco mais baixo.',blocks:[
+ {id:'A',name:'Aquecimento',sets:1,rest:0,it:[E('Cardio','Saltar à corda',120,'','Ritmo leve','saltar à corda técnica'),E('Perna/Glúteo','Agachamento','12','iOJWztzaSlk')]},
+ {id:'1',name:'Força 1',sets:3,rest:60,it:[E('Perna/Glúteo','Agachamento a uma perna para o banco','5–6 p/ perna','','Senta devagar no banco e levanta sem embalo','pistol squat para o banco técnica'),E('Glúteo','Ponte a uma perna','10 p/ perna','SNfgW5r0nOo'),E('Cardio','Lunge com salto','8 p/ perna','kaFs0XcgUfo')]},
+ {id:'2',name:'Força 2',sets:3,rest:60,it:[E('Posterior/Glúteo','Peso morto a uma perna','8 p/ perna','','Costas direitas, anca para trás','peso morto a uma perna sem peso técnica'),E('Abdominal','Rollout com rodinha','8–10','','De joelhos','ab wheel rollout técnica'),E('Abdominal','Elevação das pernas','10–12','_OQaO65Vdzs')]},
+ {id:'3',name:'Finalizador',sets:3,hiit:1,it:[E('Cardio','Saltar à corda',40,'','Rápido','saltar à corda técnica'),E('Cardio','Saltar à corda',20,'','Leve','saltar à corda técnica')]}]},
+{n:8,name:'Calistenia C',tag:'Tronco e core',min:28,rest:60,legend:'Peito, costas, ombros, braços e core em menos de 30 min. Descansa só no fim de cada volta. Quando ficar fácil, sobe mais os pés nas flexões ou estica mais o rollout.',blocks:[
+ {id:'A',name:'Aquecimento',sets:1,rest:0,it:[E('Cardio','Saltar à corda',120,'','Ritmo leve','saltar à corda técnica'),E('Mobilidade','Walk-outs (inchworm)','6','Ao-nV3IdINQ')]},
+ {id:'1',name:'Força 1',sets:4,rest:60,it:[E('Peitoral/Ombros','Flexões com pés elevados','8–12','','Pés num banco ou cadeira','flexões com pés elevados técnica'),E('Dorsal','Superman com puxada','10–12','','Pausa de 1 s em cima','superman pull exercício costas'),E('Braços','Fundos no banco','10–15','YZgdXxG3XvU')]},
+ {id:'2',name:'Força 2',sets:3,rest:60,it:[E('Braços/Peitoral','Flexões com pega estreita','8–12','SwoNNo4W1OU'),E('Core','Prancha com rotação','8 p/ lado','VBd6DBVNUYg'),E('Abdominal','Rollout com rodinha','8–10','','De joelhos','ab wheel rollout técnica')]},
+ {id:'3',name:'Finalizador',sets:4,hiit:1,it:[E('Cardio','Saltar à corda',30,'','Rápido','saltar à corda técnica'),E('Corpo inteiro','Burpees','5','E-Oc0zjeqWo')]}]}];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let hist={};try{hist=JSON.parse(localStorage.getItem('treinos-hist')||localStorage.getItem('afb-hist')||'{}')}catch(e){}
+const fmt=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s+'"';
+const repTxt=(p,i)=>p.work?fmt(p.work):typeof i.r==='number'?fmt(i.r):/[a-z]/i.test(i.r)?i.r:i.r+' reps';
+
+function home(){
+ $('ttl').textContent='Treinos Indoor';$('sub').textContent='Planos de treino em casa · força, cardio e core';
+ $('view').innerHTML=PLANS.map(p=>`<button class="plan" data-p="${p.n}"><span class="num">${p.n}</span><span><h3>${esc(p.name)}<span class="tag">${p.tag}</span></h3><small>${p.blocks.reduce((a,b)=>a+b.it.length,0)} exercícios · ~${p.min||Math.round(steps(p).reduce((a,s)=>a+(s.t||40),0)/60)} min</small>${hist[p.n]?`<span class="done">✓ Último: ${esc(hist[p.n])}</span>`:''}</span></button>`).join('')+
+ `<p class="note">Toca num plano para ver os exercícios e começar. No Safari, usa Partilhar → “Adicionar ao ecrã principal” para abrir como app.</p>`;
+}
+function plan(n){
+ const p=PLANS[n-1];$('ttl').textContent=p.name+' · '+p.tag;$('sub').textContent=p.legend;
+ $('view').innerHTML=`<button class="back" id="bk">◀ Planos</button>`+p.blocks.map(b=>{const rs=b.hiit||p.pause?0:(b.rest??p.rest)||0;return `<div class="blk"><h3>${esc(blkName(b))}<span>${b.sets} ${b.iso?(b.sets>1?'séries':'série'):(b.sets>1?'voltas':'volta')}${rs?' · descanso '+fmt(rs):''}</span></h3>${b.it.map(i=>{const lg=i.c&&i.c.length>8;return `<div class="row" data-ex="${esc(i.ex)}" data-v="${esc(i.v||'')}" data-q="${esc(i.q||'')}"><span><b>${esc(i.ex)}</b><i>${esc(i.gm)}${lg?' · '+esc(i.c):''}</i></span><span class="r">${esc(repTxt(p,i))}${i.c&&!lg?' · '+esc(i.c):''}</span></div>`}).join('')}</div>`}).join('')+
+ (p.stretch?`<div class="blk"><h3>Final<span></span></h3><div class="row"><b>Alongamentos gerais</b></div></div>`:'')+`<button class="go" id="go">Começar treino</button>`;
+ $('bk').onclick=()=>{location.hash='';home()};$('go').onclick=()=>start(p);
+}
+function blkName(b){return b.name||((b.iso?'Exercício':'Circuito')+' '+b.id)}
+function steps(p){
+ const S=[],tot=p.blocks.length;
+ p.blocks.forEach((b,bi)=>{const rs=b.hiit?0:(b.rest??p.rest)||0;for(let s=1;s<=b.sets;s++){b.it.forEach((i,ii)=>{
+  const lab=b.sets>1?`${blkName(b)} · ${b.iso?'série':'volta'} ${s}/${b.sets}`:blkName(b);
+  const t=p.work||(typeof i.r==='number'?i.r:0);
+  S.push({ex:i.ex,lab,t,reps:t?'':i.r,c:i.c,v:i.v,q:i.q});
+  const last=ii===b.it.length-1,end=last&&s===b.sets&&bi===tot-1;
+  if(p.pause&&!end)S.push({ex:'Descanso',lab,t:p.pause,rest:1});
+  else if(!p.pause&&rs&&last&&!end)S.push({ex:'Descanso',lab,t:rs,rest:1});
+ });}});
+ if(p.stretch)S.push({ex:'Alongamentos gerais',lab:'Final',t:0,reps:'à vontade'});
+ return S;
+}
+// Leitor
+let P,S,k,left,tm,run,ac;
+function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function start(p){P=p;S=steps(p);k=0;$('player').classList.add('on');beep(880,.05);show(true)}
+function nextReal(i){for(let j=i+1;j<S.length;j++)if(!S[j].rest)return S[j];return null}
+function show(auto){
+ clearInterval(tm);const s=S[k];left=s.t;run=!!s.t&&(auto||!!s.rest);
+ $('player').classList.toggle('rest',!!s.rest);
+ $('pstep').textContent=`${k+1} / ${S.length}`;$('pbar').style.width=(k/S.length*100)+'%';
+ $('plab').textContent=s.lab+(s.c?' · '+s.c:'');$('pex').textContent=s.ex;$('pex').classList.toggle('long',s.ex.length>18);
+ const src=s.rest?(nextReal(k)||{}):s,showEx=src.ex,dm=$('pdemo');
+ if(showEx&&!/alongamentos/i.test(showEx)){dm.style.display='';$('pyt').style.display='';animate(dm,showEx);$('pyt').href=ytUrl(src.v,showEx,src.q);$('pyt').textContent=linkTxt(src.v)}else{dm.style.display='none';$('pyt').style.display='none'}
+ const nx=nextReal(k);$('pnext').textContent=nx?'A seguir: '+nx.ex:'Último exercício';
+ paint();if(run)tm=setInterval(tick,1000);
+}
+function paint(){
+ const s=S[k];
+ if(s.t){$('pbig').textContent=fmt(left);$('parc').style.strokeDashoffset=100-left/s.t*100;$('pmain').textContent=s.rest?'Saltar descanso':run?'Pausa':'Iniciar'}
+ else{$('pbig').textContent=s.reps;$('pbig').style.fontSize=String(s.reps).length>6?'clamp(30px,9vw,44px)':'';$('parc').style.strokeDashoffset=0;$('pmain').textContent='Feito'}
+ if(s.t)$('pbig').style.fontSize='';
+}
+function tick(){left--;if(left<=3&&left>0)beep(660,.12);if(left<=0){beep(1040,.35);go(1);return}paint()}
+function go(d){const n=k+d;if(n<0)return;if(n>=S.length){finish();return}k=n;show(d>0&&!!S[k].t)}
+function finish(){clearInterval(tm);const d=new Date();hist[P.n]=d.toLocaleDateString('pt-PT');try{localStorage.setItem('treinos-hist',JSON.stringify(hist));localStorage.removeItem('afb-hist')}catch(e){}
+ $('player').classList.remove('rest');$('pex').textContent='Treino concluído!';$('plab').textContent=P.name;$('pbig').textContent='✓';$('pnext').textContent='Bom trabalho. Não te esqueças de alongar.';$('pbar').style.width='100%';$('parc').style.strokeDashoffset=0;$('pmain').textContent='Fechar';k=S.length}
+$('pmain').onclick=()=>{if(k>=S.length){close();return}const s=S[k];if(!s.t||s.rest){go(1);return}run=!run;clearInterval(tm);if(run)tm=setInterval(tick,1000);paint()};
+$('pyt').onclick=e=>{const s=S&&S[k],src=s&&(s.rest?(nextReal(k)||{}):s);if(window.HOSTED&&src&&src.v){e.preventDefault();openDemo(src.ex,src.v,src.q);playVid()}};
+$('pskip').onclick=()=>{if(k<S.length)go(1)};$('pprev').onclick=()=>{if(k>=S.length)k=S.length-1;go(-1)};
+function close(){clearInterval(tm);$('player').classList.remove('on');home()}
+$('pclose').onclick=close;
+$('view').onclick=e=>{const b=e.target.closest('[data-p]');if(b){location.hash='plano-'+b.dataset.p;plan(+b.dataset.p);scrollTo(0,0)}};
+const h=/^#plano-([1-8])$/.exec(location.hash);h?plan(+h[1]):home();
+}
+</script>
+</body></html>
