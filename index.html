@@ -345,7 +345,12 @@ function steps(p){
 // Leitor
 let P,S,k,left,tm,run,ac;
 function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-function start(p){P=p;S=steps(p);k=0;$('player').classList.add('on');beep(880,.05);show(true)}
+let wl=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wl&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+function letSleep(){try{if(wl)wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('player').classList.contains('on'))keepAwake()});
+$('player').addEventListener('click',()=>{if($('player').classList.contains('on'))keepAwake()});
+function start(p){P=p;S=steps(p);k=0;$('player').classList.add('on');keepAwake();beep(880,.05);show(true)}
 function nextReal(i){for(let j=i+1;j<S.length;j++)if(!S[j].rest)return S[j];return null}
 function show(auto){
  clearInterval(tm);const s=S[k];left=s.t;run=!!s.t&&(auto||!!s.rest);
@@ -365,12 +370,12 @@ function paint(){
 }
 function tick(){left--;if(left<=3&&left>0)beep(660,.12);if(left<=0){beep(1040,.35);go(1);return}paint()}
 function go(d){const n=k+d;if(n<0)return;if(n>=S.length){finish();return}k=n;show(d>0&&!!S[k].t)}
-function finish(){clearInterval(tm);const d=new Date();hist[P.n]=d.toLocaleDateString('pt-PT');try{localStorage.setItem('treinos-hist',JSON.stringify(hist));localStorage.removeItem('afb-hist')}catch(e){}
+function finish(){clearInterval(tm);letSleep();const d=new Date();hist[P.n]=d.toLocaleDateString('pt-PT');try{localStorage.setItem('treinos-hist',JSON.stringify(hist));localStorage.removeItem('afb-hist')}catch(e){}
  $('player').classList.remove('rest');$('pex').textContent='Treino concluído!';$('plab').textContent=P.name;$('pbig').textContent='✓';$('pnext').textContent='Bom trabalho. Não te esqueças de alongar.';$('pbar').style.width='100%';$('parc').style.strokeDashoffset=0;$('pmain').textContent='Fechar';k=S.length}
 $('pmain').onclick=()=>{if(k>=S.length){close();return}const s=S[k];if(!s.t||s.rest){go(1);return}run=!run;clearInterval(tm);if(run)tm=setInterval(tick,1000);paint()};
 $('pyt').onclick=e=>{const s=S&&S[k],src=s&&(s.rest?(nextReal(k)||{}):s);if(window.HOSTED&&src&&src.v){e.preventDefault();openDemo(src.ex,src.v,src.q);playVid()}};
 $('pskip').onclick=()=>{if(k<S.length)go(1)};$('pprev').onclick=()=>{if(k>=S.length)k=S.length-1;go(-1)};
-function close(){clearInterval(tm);$('player').classList.remove('on');home()}
+function close(){clearInterval(tm);letSleep();$('player').classList.remove('on');home()}
 $('pclose').onclick=close;
 $('view').onclick=e=>{const b=e.target.closest('[data-p]');if(b){location.hash='plano-'+b.dataset.p;plan(+b.dataset.p);scrollTo(0,0)}};
 const h=/^#plano-([1-8])$/.exec(location.hash);h?plan(+h[1]):home();
